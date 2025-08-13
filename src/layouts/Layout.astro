@@ -14,6 +14,7 @@ export interface Props {
   pubDatetime?: Date;
   modDatetime?: Date | null;
   scrollSmooth?: boolean;
+  structuredData?: Record<string, unknown> | null;
 }
 
 const {
@@ -26,11 +27,12 @@ const {
   pubDatetime,
   modDatetime,
   scrollSmooth = false,
+  structuredData: structuredDataProp = null,
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.url);
 
-const structuredData = {
+const defaultStructuredData = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   headline: `${title}`,
@@ -45,6 +47,8 @@ const structuredData = {
     },
   ],
 };
+
+const structuredData = structuredDataProp ?? defaultStructuredData;
 ---
 
 <!doctype html>

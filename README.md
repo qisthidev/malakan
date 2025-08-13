@@ -178,3 +178,50 @@ Licensed under the MIT License, Copyright © 2025
 ---
 
 Made with 🤍 by [Sat Naing](https://satnaing.dev) 👨🏻‍💻 and [contributors](https://github.com/satnaing/astro-paper/graphs/contributors).
+
+## Kelas Pakar Answers (Q&A)
+
+This site includes an Answer Engine Optimization (AEO) hub for MALAKA's “Kelas Pakar”. Each entry captures a single video as a concise Q&A.
+
+### Add a new Q&A
+
+1. Copy the template:
+   - `cp src/data/qna/_template.md src/data/qna/<your-slug>.md`
+2. Edit frontmatter:
+   - `title`: main question/topic from the video
+   - `description`: 40–60 word concise answer (plain text)
+   - `pubDatetime`: ISO date (e.g., 2025-01-23)
+   - `videoUrl`: YouTube link to the original video
+   - Optional: `tags`, `modDatetime`, `ogImage`, `draft`
+3. Write supporting details under the frontmatter divider.
+4. Save, then run locally (below) to preview.
+
+All Q&A entries automatically:
+- Render with FAQPage schema (JSON-LD)
+- Get listed at `/qna`
+- Participate in fuzzy search (title, answer, tags)
+
+### Local development
+
+```bash
+pnpm install
+pnpm dev
+```
+
+### Build and search index
+
+```bash
+pnpm build
+```
+
+The build creates Pagefind indexes and copies them to `public/pagefind` for dev visibility.
+
+### Popular questions
+
+The `/qna` page shows a “Popular questions” list based on client-side clicks (stored in `localStorage`).
+
+### Accessibility & SEO
+
+- All pages use semantic headings and are keyboard-friendly
+- Each Q&A includes `FAQPage` structured data
+- Sitemap and robots are configured via `@astrojs/sitemap` and `robots.txt.ts`

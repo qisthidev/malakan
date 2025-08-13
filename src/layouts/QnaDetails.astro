@@ -1,0 +1,121 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import BackButton from "@/components/BackButton.astro";
+import BackToTopButton from "@/components/BackToTopButton.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import { SITE } from "@/config";
+
+export interface Props {
+  entry: CollectionEntry<"qna">;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+
+const {
+  title,
+  description,
+  author,
+  pubDatetime,
+  modDatetime,
+  canonicalURL,
+  ogImage: initOgImage,
+  videoUrl,
+  timezone,
+  tags = [],
+} = entry.data;
+
+let ogImageUrl: string | undefined;
+if (typeof initOgImage === "string") {
+  ogImageUrl = initOgImage;
+} else if (initOgImage?.src) {
+  ogImageUrl = initOgImage.src;
+}
+
+const ogImage = ogImageUrl ? new URL(ogImageUrl, Astro.url.origin).href : undefined;
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: title,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: description,
+      },
+    },
+  ],
+  isPartOf: {
+    "@type": "CreativeWorkSeries",
+    name: "Kelas Pakar by MALAKA",
+    url: "https://www.youtube.com/@MalakaProjectid",
+  },
+};
+
+const layoutProps = {
+  title: `${title} | ${SITE.title}`,
+  author,
+  description,
+  pubDatetime,
+  modDatetime,
+  canonicalURL,
+  ogImage,
+  scrollSmooth: true,
+  structuredData: faqSchema,
+};
+---
+
+<Layout {...layoutProps}>
+  <Header />
+  <BackButton />
+  <main
+    id="main-content"
+    class="mx-auto w-full max-w-app px-4 pb-12"
+    data-pagefind-body
+  >
+    <h1 class="inline-block text-2xl font-bold text-accent sm:text-3xl">
+      {title}
+    </h1>
+
+    <div class="my-2 flex items-center gap-2">
+      <span class="text-sm text-foreground/80">By {author}</span>
+      <span aria-hidden="true">|</span>
+      <time datetime={pubDatetime.toISOString()} class="text-sm text-foreground/80">
+        {pubDatetime.toDateString()}
+      </time>
+    </div>
+
+    <article class="app-prose mx-auto mt-6 max-w-app">
+      <section aria-labelledby="answer-heading" class="rounded border border-muted p-4 bg-muted/40">
+        <h2 id="answer-heading" class="text-xl font-semibold">Answer</h2>
+        <p class="mt-2">{description}</p>
+        <div class="mt-4">
+          <a href={videoUrl} aria-label="Watch the original video on YouTube" title="Watch the original video" target="_blank" rel="noopener noreferrer" class="group inline-block hover:text-accent">
+            Watch on YouTube
+          </a>
+        </div>
+      </section>
+
+      <section class="mt-8" aria-labelledby="details-heading">
+        <h2 id="details-heading" class="text-xl font-semibold">Supporting details</h2>
+        <div class="mt-3">
+          <Content />
+        </div>
+      </section>
+
+      {tags && tags.length > 0 && (
+        <ul class="mt-6 flex flex-wrap gap-2" aria-label="Tags">
+          {tags.map(tag => <li class="text-sm text-accent">#{tag}</li>)}
+        </ul>
+      )}
+    </article>
+
+    <BackToTopButton />
+  </main>
+  <Footer />
+</Layout>

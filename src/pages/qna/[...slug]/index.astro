@@ -1,0 +1,23 @@
+---
+import { type CollectionEntry, getCollection } from "astro:content";
+import QnaDetails from "@/layouts/QnaDetails.astro";
+import { getQnaPath } from "@/utils/getQnaPath";
+
+export interface Props {
+  entry: CollectionEntry<"qna">;
+}
+
+export async function getStaticPaths() {
+  const entries = await getCollection("qna", ({ data }) => !data.draft);
+  const mapped = entries.map(entry => ({
+    params: { slug: getQnaPath(entry.id, entry.filePath, false) },
+    props: { entry },
+  }));
+
+  return mapped;
+}
+
+const { entry } = Astro.props;
+---
+
+<QnaDetails entry={entry} />

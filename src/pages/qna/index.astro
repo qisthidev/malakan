@@ -1,0 +1,179 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import QnaCard from "@/components/QnaCard.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import { SITE } from "@/config";
+import { getQnaPath } from "@/utils/getQnaPath";
+
+const entries = await getCollection("qna", ({ data }) => !data.draft);
+const sorted = entries.sort((a, b) => b.data.pubDatetime.getTime() - a.data.pubDatetime.getTime());
+
+const pageTitle = "Kelas Pakar Answers";
+const pageDesc = "Concise Q&A distilled from MALAKA's Kelas Pakar videos.";
+
+const clientQnaData = sorted.map(({ id, filePath, data }) => ({
+  slug: id.split("/").slice(-1)[0],
+  path: getQnaPath(id, filePath),
+  title: data.title,
+  description: data.description,
+  tags: data.tags,
+}));
+---
+
+<Layout title={`${pageTitle} | ${SITE.title}`} description={pageDesc}>
+  <Header />
+  <main id="main-content" class="mx-auto w-full max-w-app px-4 pb-12">
+    <section class="pt-8 pb-4">
+      <h1 class="my-4 inline-block text-3xl font-bold sm:text-4xl">{pageTitle}</h1>
+      <p class="text-foreground/90">{pageDesc}</p>
+    </section>
+
+    <section class="mt-6" aria-labelledby="qna-search-heading">
+      <h2 id="qna-search-heading" class="text-xl font-semibold">Search answers</h2>
+      <div class="mt-3">
+        <label for="qna-search" class="sr-only">Search questions</label>
+        <input id="qna-search" type="search" placeholder="Type keywords or a question..." class="w-full rounded border border-muted bg-background px-3 py-2" />
+      </div>
+      <p id="qna-count" class="mt-2 text-sm text-foreground/70"></p>
+      <ul id="qna-results" class="mt-4"></ul>
+    </section>
+
+    <section class="mt-8" aria-labelledby="top-searches-heading">
+      <h2 id="top-searches-heading" class="text-xl font-semibold">Top searches</h2>
+      <ul id="qna-top-searches" class="mt-4"></ul>
+    </section>
+
+    <section class="mt-10" aria-labelledby="popular-heading">
+      <h2 id="popular-heading" class="text-xl font-semibold">Popular questions</h2>
+      <ul id="popular-list" class="mt-4"></ul>
+    </section>
+
+    <section class="mt-10" aria-labelledby="all-heading">
+      <h2 id="all-heading" class="text-xl font-semibold">All answers</h2>
+      <ul>
+        {sorted.map(data => <QnaCard variant="h3" {...data} />)}
+      </ul>
+    </section>
+
+    <div class="my-8 text-center">
+      <LinkButton href="/search">Site-wide search</LinkButton>
+    </div>
+  </main>
+  <Footer />
+</Layout>
+
+<script>
+  import Fuse from "fuse.js";
+  
+  type QnaItem = {
+    slug: string;
+    path: string;
+    title: string;
+    description: string;
+    tags: string[];
+  };
+  
+  const dataEl = document.getElementById("qna-data") as HTMLScriptElement | null;
+  const data: QnaItem[] = dataEl?.textContent ? JSON.parse(dataEl.textContent) : [];
+  const searchInput = document.getElementById("qna-search") as HTMLInputElement | null;
+  const resultsEl = document.getElementById("qna-results") as HTMLUListElement | null;
+  const countEl = document.getElementById("qna-count") as HTMLParagraphElement | null;
+  const popularEl = document.getElementById("popular-list") as HTMLUListElement | null;
+  const topSearchesEl = document.getElementById("qna-top-searches") as HTMLUListElement | null;
+
+  const fuse = new Fuse<QnaItem>(data, {
+    keys: ["title", "description", "tags"],
+    threshold: 0.35,
+    ignoreLocation: true,
+    minMatchCharLength: 2,
+  });
+
+  function recordClick(slug: string) {
+    const key = "qna_popularity";
+    const map = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, number>;
+    map[slug] = (map[slug] || 0) + 1;
+    localStorage.setItem(key, JSON.stringify(map));
+    renderPopular();
+  }
+
+  function renderPopular() {
+    const key = "qna_popularity";
+    const map = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, number>;
+    const items = Object.entries(map)
+      .sort((a, b) => Number(b?.[1] ?? 0) - Number(a?.[1] ?? 0))
+      .slice(0, 5)
+      .map(([slug]) => data.find((d: QnaItem) => d?.slug === slug))
+      .filter(Boolean) as QnaItem[];
+
+    if (!popularEl) return;
+    popularEl.innerHTML = items
+      .map((item) => `<li class=\"my-3\"><a class=\"text-accent underline decoration-dashed\" href=\"${item.path}\">${item.title}</a></li>`)
+      .join("");
+  }
+
+  function renderResults(items: Array<any>) {
+    if (!resultsEl || !countEl) return;
+    if (!items || items.length === 0) {
+      resultsEl.innerHTML = "";
+      countEl.textContent = "";
+      return;
+    }
+
+    countEl.textContent = `${items.length} result${items.length > 1 ? "s" : ""}`;
+    resultsEl.innerHTML = items
+      .map(({ item }) => `<li class=\"my-3\"><a class=\"text-accent underline decoration-dashed\" href=\"${item.path}\" data-slug=\"${item.slug}\">${item.title}</a><p class=\"text-sm mt-1\">${item.description}</p></li>`)
+      .join("");
+
+    resultsEl.querySelectorAll("a[data-slug]").forEach((a) => {
+      a.addEventListener("click", () => {
+        const el = a as HTMLAnchorElement;
+        const slug = el?.dataset?.slug;
+        if (slug) recordClick(slug);
+      });
+    });
+  }
+
+  searchInput?.addEventListener("input", (e: Event) => {
+    const target = e.target as HTMLInputElement | null;
+    const term = target?.value?.trim?.() ?? "";
+
+    // Record top searches
+    if (term) {
+      const key = "qna_top_searches";
+      const map = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, number>;
+      map[term] = (map[term] || 0) + 1;
+      localStorage.setItem(key, JSON.stringify(map));
+      renderTopSearches();
+    }
+
+    if (!term) {
+      if (resultsEl) resultsEl.innerHTML = "";
+      if (countEl) countEl.textContent = "";
+      return;
+    }
+    const results = fuse.search(term, { limit: 20 });
+    renderResults(results);
+  });
+
+  renderPopular();
+
+  function renderTopSearches() {
+    if (!topSearchesEl) return;
+    const key = "qna_top_searches";
+    const map = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, number>;
+    const items = Object.entries(map)
+      .sort((a, b) => Number(b?.[1] ?? 0) - Number(a?.[1] ?? 0))
+      .slice(0, 5)
+      .map(([term]) => term);
+    topSearchesEl.innerHTML = items
+      .map(term => `<li class=\"my-2\"><span class=\"text-sm\">${term}</span></li>`)
+      .join("");
+  }
+  renderTopSearches();
+</script>
+
+<!-- Serialize QnA data for the client -->
+<script type="application/json" id="qna-data" set:html={JSON.stringify(clientQnaData)} />
