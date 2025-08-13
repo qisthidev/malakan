@@ -48,6 +48,10 @@ const defaultStructuredData = {
       ...(profile && { url: profile }),
     },
   ],
+  mainEntityOfPage: {
+    "@type": "WebPage",
+    "@id": `${canonicalURL}`,
+  },
 };
 
 const structuredData = structuredDataOverride ?? defaultStructuredData;
