@@ -14,6 +14,8 @@ export interface Props {
   pubDatetime?: Date;
   modDatetime?: Date | null;
   scrollSmooth?: boolean;
+  structuredDataOverride?: Record<string, unknown> | null;
+  extraJsonLd?: Array<Record<string, unknown>>;
 }
 
 const {
@@ -26,11 +28,13 @@ const {
   pubDatetime,
   modDatetime,
   scrollSmooth = false,
+  structuredDataOverride = null,
+  extraJsonLd = [],
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.url);
 
-const structuredData = {
+const defaultStructuredData = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   headline: `${title}`,
@@ -45,12 +49,14 @@ const structuredData = {
     },
   ],
 };
+
+const structuredData = structuredDataOverride ?? defaultStructuredData;
 ---
 
 <!doctype html>
 <html
   dir={SITE.dir}
-  lang=`${SITE.lang ?? "en"}`
+  lang={SITE.lang ?? "en"}
   class={`${scrollSmooth && "scroll-smooth"}`}
 >
   <head>
@@ -104,6 +110,9 @@ const structuredData = {
       is:inline
       set:html={JSON.stringify(structuredData)}
     />
+    {extraJsonLd.map((data) => (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify(data)} />
+    ))}
 
     <!-- Enable RSS feed auto-discovery  -->
     <!-- https://docs.astro.build/en/recipes/rss/#enabling-rss-feed-auto-discovery -->

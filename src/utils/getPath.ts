@@ -34,3 +34,12 @@ export function getPath(
 
   return [basePath, ...pathSegments, slug].join("/");
 }
+
+export function getKelasPakarPath(slug: string): string {
+  return `/kelas-pakar/${slug}`;
+}
+
+export function getSlugFromId(id: string): string {
+  const parts = id.split("/");
+  return parts.length > 0 ? parts[parts.length - 1] : id;
+}

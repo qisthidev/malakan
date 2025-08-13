@@ -178,3 +178,39 @@ Licensed under the MIT License, Copyright © 2025
 ---
 
 Made with 🤍 by [Sat Naing](https://satnaing.dev) 👨🏻‍💻 and [contributors](https://github.com/satnaing/astro-paper/graphs/contributors).
+
+## Kelas Pakar Answers (AEO Hub)
+
+- Content directory: `src/data/kelas-pakar/`
+- Template: `src/pages/kelas-pakar/_template.md`
+- Each entry frontmatter:
+  - `title`: Main question/topic
+  - `answer`: Concise 40–60 word answer
+  - `details` (optional): Supporting bullets/paragraphs
+  - `videoUrl`: YouTube link to the source video
+  - Optional: `pubDatetime`, `modDatetime`, `tags`, `draft`
+
+Routing
+- Listing: `/kelas-pakar/`
+- Detail: `/kelas-pakar/[slug]/`
+- Search (filtered): `/kelas-pakar/search`
+
+Structured Data
+- Every detail page renders both `QAPage` and `FAQPage` JSON-LD for strong AEO coverage.
+- Page body is marked with `data-pagefind-body` and filter `data-pagefind-filter="type:kelas-pakar"`.
+
+Fuzzy Search
+- Uses Pagefind. Build once locally to index results:
+  - `pnpm build`
+  - Serve preview: `pnpm preview`
+- Global search is at `/search`; the Q&A–only search is at `/kelas-pakar/search`.
+
+Adding New Entries
+1. Copy `_template.md` into `src/data/kelas-pakar/your-topic.md`.
+2. Fill `title`, `answer` (40–60 words), optional `details`, and `videoUrl`.
+3. Commit and push; the site builds and indexes automatically.
+
+Conventions
+- Keep titles as direct questions.
+- Answers must be neutral, factual, and highly scannable.
+- Prefer simple language and avoid jargon unless necessary.

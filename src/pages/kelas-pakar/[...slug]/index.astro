@@ -1,0 +1,79 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { getSlugFromId } from "@/utils/getPath";
+
+export interface Props {
+  entry: CollectionEntry<"kelasPakar">;
+}
+
+export async function getStaticPaths() {
+  const entries = await getCollection("kelasPakar", ({ data }) => !data.draft);
+  return entries.map((entry) => ({
+    params: { slug: getSlugFromId(entry.id) },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { title, answer, details, videoUrl, pubDatetime, modDatetime } = entry.data;
+const slug = getSlugFromId(entry.id);
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: title,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: answer,
+      },
+    },
+  ],
+};
+---
+
+<Layout
+  title={`${title} | Kelas Pakar`}
+  description={answer}
+  pubDatetime={pubDatetime}
+  modDatetime={modDatetime}
+  structuredDataOverride={{
+    "@context": "https://schema.org",
+    "@type": "QAPage",
+    mainEntity: {
+      "@type": "Question",
+      name: title,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    },
+  }}
+  extraJsonLd={[faqJsonLd]}
+>
+  <Header />
+  <main id="main-content" class="mx-auto w-full max-w-app px-4 pb-12" data-pagefind-body data-pagefind-filter="type:kelas-pakar">
+    <h1 class="inline-block text-2xl font-bold text-accent sm:text-3xl">{title}</h1>
+
+    <article class="app-prose mx-auto mt-6 max-w-app">
+      <p class="font-medium">{answer}</p>
+      {details && (
+        <div class="mt-4" set:html={details}></div>
+      )}
+
+      <p class="mt-6">
+        <a class="underline decoration-dashed" href={videoUrl} target="_blank" rel="noopener noreferrer">Watch the source video</a>
+      </p>
+    </article>
+  </main>
+  <Footer />
+</Layout>
+
+<script>
+  import { incrementTrending } from "@/utils/trending";
+  document.addEventListener("astro:page-load", () => {
+    incrementTrending("{slug}", "{title}");
+  });
+</script>

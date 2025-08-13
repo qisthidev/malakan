@@ -1,0 +1,51 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/layouts/Main.astro";
+import { getSlugFromId } from "@/utils/getPath";
+
+const entries = await getCollection("kelasPakar", ({ data }) => !data.draft);
+---
+
+<Layout title="Kelas Pakar Answers" description="Concise Q&A answers from MALAKA's Kelas Pakar playlist with FAQ schema and fast search." structuredDataOverride={{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Kelas Pakar Answers",
+  description: "Concise Q&A answers from MALAKA's Kelas Pakar playlist",
+}}>
+  <Header />
+  <Main pageTitle="Kelas Pakar Answers" pageDesc="Browse Q&A entries or use search for instant answers.">
+    <div class="mb-6">
+      <a class="underline decoration-dashed text-accent" href="/kelas-pakar/search">Search Q&A</a>
+    </div>
+
+    <section class="mb-10" data-pagefind-body data-pagefind-filter="type:kelas-pakar">
+      <h2 class="text-xl font-semibold">Trending</h2>
+      <ul id="trending-list" class="mt-3 space-y-2"></ul>
+    </section>
+
+    <ul data-pagefind-body data-pagefind-filter="type:kelas-pakar">
+      {entries.map((entry) => (
+        <li class="my-5">
+          <a class="text-accent underline decoration-dashed" href={`/kelas-pakar/${getSlugFromId(entry.id)}/`}>{entry.data.title}</a>
+          <p class="text-sm mt-1 opacity-80">{entry.data.answer}</p>
+        </li>
+      ))}
+    </ul>
+  </Main>
+  <Footer />
+</Layout>
+
+<script>
+  import { getTrending } from "@/utils/trending";
+  document.addEventListener("astro:page-load", () => {
+    const list = document.querySelector("#trending-list");
+    const items = getTrending(8);
+    if (!list || !items?.length) return;
+    list.innerHTML = items
+      .map((i) => `<li><a class=\"underline decoration-dashed\" href=\"/kelas-pakar/${i.slug}/\">${i.title}</a> <span class=\"opacity-60\">(${i.count})</span></li>`)
+      .join("");
+  });
+</script>

@@ -12,12 +12,15 @@ import IconRss from "@/assets/icons/IconRss.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import { SITE } from "@/config";
 import { SOCIALS } from "@/constants";
+import { getSlugFromId } from "@/utils/getPath";
 
 const posts = await getCollection("blog");
 
 const sortedPosts = getSortedPosts(posts);
 const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
+
+const kelasPakar = await getCollection("kelasPakar");
 ---
 
 <Layout>
@@ -46,7 +49,7 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
         AstroPaper is a minimal, responsive, accessible and SEO-friendly Astro
         blog theme. This theme follows best practices and provides accessibility
         out of the box. Light and dark mode are supported by default. Moreover,
-        additional color schemes can also be configured.
+        additional color schemes can also be configured. Check out <a class="underline decoration-dashed" href="/kelas-pakar/">Kelas Pakar Answers</a>.
       </p>
       <p class="mt-2">
         Read the blog posts or check
@@ -70,35 +73,55 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 
     <Hr />
 
-    {
-      featuredPosts.length > 0 && (
-        <>
-          <section id="featured" class="pt-12 pb-6">
-            <h2 class="text-2xl font-semibold tracking-wide">Featured</h2>
-            <ul>
-              {featuredPosts.map(data => (
-                <Card variant="h3" {...data} />
-              ))}
-            </ul>
-          </section>
-          {recentPosts.length > 0 && <Hr />}
-        </>
-      )
-    }
+    <section id="kelas-pakar-answers" class="pt-12 pb-6">
+      <h2 class="text-2xl font-semibold tracking-wide">Kelas Pakar Answers</h2>
+      <p class="mt-2 mb-4">Fan-made Answer Engine Optimization (AEO) hub for MALAKA's “Kelas Pakar”. Explore concise Q&A entries with schema-rich answers.</p>
+      <div class="my-3 flex flex-wrap gap-3">
+        <LinkButton href="/kelas-pakar/">Browse All Answers</LinkButton>
+        <LinkButton href="/kelas-pakar/search">Search Q&A</LinkButton>
+      </div>
+      {kelasPakar?.length > 0 && (
+        <ul>
+          {kelasPakar.slice(0, 5).map(entry => (
+            <li class="my-4">
+              <a class="text-accent underline decoration-dashed" href={`/kelas-pakar/${getSlugFromId(entry.id)}/`}>
+                {entry.data.title}
+              </a>
+              <p class="text-sm opacity-80 mt-1">{entry.data.answer}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="mt-6">
+        <h3 class="text-lg font-semibold">Most searched</h3>
+        <ul id="home-top-searches" class="mt-2 text-sm opacity-90"></ul>
+      </div>
+    </section>
 
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">Recent Posts</h2>
+    {featuredPosts.length > 0 && (
+      <>
+        <section id="featured" class="pt-12 pb-6">
+          <h2 class="text-2xl font-semibold tracking-wide">Featured</h2>
           <ul>
-            {recentPosts.map(
-              (data, index) =>
-                index < SITE.postPerIndex && <Card variant="h3" {...data} />
-            )}
+            {featuredPosts.map(data => (
+              <Card variant="h3" {...data} />
+            ))}
           </ul>
         </section>
-      )
-    }
+        {recentPosts.length > 0 && <Hr />}
+      </>
+    )}
+
+    {recentPosts.length > 0 && (
+      <section id="recent-posts" class="pt-12 pb-6">
+        <h2 class="text-2xl font-semibold tracking-wide">Recent Posts</h2>
+        <ul>
+          {recentPosts.map(
+            (data, index) => index < SITE.postPerIndex && <Card variant="h3" {...data} />
+          )}
+        </ul>
+      </section>
+    )}
 
     <div class="my-8 text-center">
       <LinkButton href="/posts/">
@@ -111,11 +134,19 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 </Layout>
 
 <script>
+  import { getTopSearchQueries } from "@/utils/trending";
   document.addEventListener("astro:page-load", () => {
     const indexLayout = (document.querySelector("#main-content") as HTMLElement)
       ?.dataset?.layout;
     if (indexLayout) {
       sessionStorage.setItem("backUrl", "/");
+    }
+    const el = document.querySelector("#home-top-searches");
+    if (el) {
+      const items = getTopSearchQueries(5);
+      el.innerHTML = items?.length
+        ? items.map((i) => `<li><span class=\"opacity-70\">${i.term}</span> <span class=\"opacity-50\">(${i.count})</span></li>`).join("")
+        : "";
     }
   });
 </script>
